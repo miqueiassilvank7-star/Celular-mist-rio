@@ -25,6 +25,25 @@ document.querySelectorAll("[data-name]").forEach(e => e.textContent = CONFIG.nom
 const $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(2, "0");
 
+// Buquê em vídeo
+const bouquet = $("#bouquet"), bouquetVideo = $("#bouquetVideo");
+$("#bouquetBtn").onclick = () => {
+  bouquet.hidden = false;
+  bouquet.setAttribute("aria-hidden", "false");
+  requestAnimationFrame(() => bouquet.classList.add("open"));
+  bouquetVideo.currentTime = 0;
+  bouquetVideo.play().catch(() => {});
+};
+function closeBouquet() {
+  bouquet.classList.remove("open");
+  bouquet.setAttribute("aria-hidden", "true");
+  bouquetVideo.pause();
+  bouquetVideo.currentTime = 0;
+  setTimeout(() => { if (!bouquet.classList.contains("open")) bouquet.hidden = true; }, 650);
+}
+$("#bouquetClose").onclick = closeBouquet;
+addEventListener("keydown", e => { if (e.key === "Escape" && !bouquet.hidden) closeBouquet(); });
+
 // Fotos: aceita foto1.jpg, .jpeg, .png ou .webp (mistura é permitida)
 const EXTS = ["jpg", "png", "jpeg", "webp", "JPG", "PNG", "JPEG", "WEBP"];
 document.querySelectorAll("img[data-n]").forEach(img => {
