@@ -4,109 +4,200 @@
   const ctx = canvas.getContext('2d', { alpha: false });
   const openButton = document.querySelector('#bouquetBtn');
   const closeButton = document.querySelector('#bouquetClose');
-  const flowers = [
-    [-.04,-.88],[-.48,-.72],[.43,-.68],[-.75,-.42],[.72,-.38],[-.25,-.35],
-    [.25,-.3],[-.52,.02],[.5,.04],[0,.08],[-.24,.39],[.3,.42]
+
+  const flowerAngles = [-35, -26, -18, -9, 0, 9, 18, 26, 35].map(deg => deg * Math.PI / 180);
+  const flowerLengths = [.36, .43, .51, .39, .55, .42, .49, .37, .46];
+  const flowers = flowerAngles.map((angle, i) => ({ angle, length: flowerLengths[i], delay: i * .38 }));
+  const leaves = [
+    { stem: 0, at: .25, side: -1 }, { stem: 1, at: .37, side: 1 },
+    { stem: 2, at: .23, side: -1 }, { stem: 6, at: .31, side: 1 },
+    { stem: 7, at: .39, side: -1 }, { stem: 8, at: .26, side: 1 }
   ];
-  const glyphs = ['(;)', 'tulip()', 'tulip{}', '*o', 'bloom()'];
-  let raf = 0, lastFrame = 0, start = 0, width = 0, height = 0, dpr = 1;
-  let dust = [], petals = [];
-  const rand = (a,b) => a + Math.random() * (b-a);
-  const smooth = x => { x = Math.max(0, Math.min(1,x)); return x*x*(3-2*x); };
+  let raf = 0, started = 0, width = 1, height = 1, dpr = 1;
+  let petals = [], dust = [];
+  const rand = (min, max) => min + Math.random() * (max - min);
+  const clamp01 = n => Math.max(0, Math.min(1, n));
+  const ease = n => { n = clamp01(n); return n * n * (3 - 2 * n); };
 
   function resize() {
-    const r = canvas.getBoundingClientRect();
-    dpr = Math.min(devicePixelRatio || 1, 1.5);
-    width = Math.max(1, r.width || window.innerWidth);
-    height = Math.max(1, r.height || window.innerHeight * .74);
-    canvas.width = Math.round(width*dpr); canvas.height = Math.round(height*dpr);
-    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const rect = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = Math.max(1, rect.width || window.innerWidth);
+    height = Math.max(1, rect.height || window.innerHeight * .74);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+
   function seedParticles() {
-    dust = Array.from({length:48}, () => ({x:rand(.08,.92),y:rand(0,1),s:rand(1,2.4),p:rand(0,7),v:rand(.025,.085)}));
-    petals = Array.from({length:17}, () => ({x:rand(.12,.88),y:rand(-.8,.8),s:rand(12,19),p:rand(0,7),v:rand(.08,.2),glyph:Math.random()<.5?'~':'petal'}));
+    petals = Array.from({ length: 20 }, () => ({ x: rand(.2, .8), y: rand(-1, 1), speed: rand(18, 42), phase: rand(0, 7), size: rand(15, 19) }));
+    dust = Array.from({ length: 30 }, () => ({ x: rand(.12, .88), y: rand(.05, .95), phase: rand(0, 7), size: rand(13, 18) }));
   }
-  function text(s,x,y,size,color,align='center',alpha=1) {
-    size=Math.max(14,size);
-    ctx.globalAlpha=alpha; ctx.fillStyle=color; ctx.font=`600 ${size}px ui-monospace, "Courier New", monospace`; ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillText(s,x,y);
+
+  function glyph(value, x, y, size, color, alpha = 1, glow = 0) {
+    ctx.globalAlpha = alpha;
+    ctx.font = `600 ${Math.max(16, size)}px ui-monospace, "Courier New", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = glow;
+    ctx.fillText(value, x, y);
+    ctx.shadowBlur = 0;
   }
-  function drawFlower(x,y,size,open,phase,index) {
-    const sway=Math.sin(phase*.72+index*1.7)*size*.035;
-    const stemEndY=y+size*1.42;
-    ctx.save(); ctx.lineCap='round';
-    ctx.strokeStyle='#78934d'; ctx.lineWidth=Math.max(2,size*.018);
-    ctx.beginPath();ctx.moveTo(x,y+size*.25);ctx.quadraticCurveTo(x+sway*.5,y+size*.9,x+sway,stemEndY);ctx.stroke();
-    for(let leaf=0;leaf<2;leaf++){
-      const side=leaf?1:-1, ly=y+size*(.82+leaf*.21), lx=x+sway*.4;
-      ctx.save();ctx.translate(lx,ly);ctx.rotate(side*(.42+Math.sin(phase+index)*.05));
-      for(let k=0;k<3;k++) text(['leaf;', ';,', 'leaf()'][k],side*size*(.16+k*.105),-k*size*.025,size*.095,k===1?'#94b866':'#59783c',side>0?'left':'right',.85);
-      ctx.restore();
+
+  function pointOnStem(stem, t) {
+    const u = 1 - t;
+    return {
+      x: u * u * stem.knot.x + 2 * u * t * stem.control.x + t * t * stem.tip.x,
+      y: u * u * stem.knot.y + 2 * u * t * stem.control.y + t * t * stem.tip.y
+    };
+  }
+
+  function createStems(knot) {
+    const unit = height;
+    return flowers.map(flower => {
+      const length = flower.length * unit;
+      const tip = { x: knot.x + Math.sin(flower.angle) * length, y: knot.y - Math.cos(flower.angle) * length };
+      return { knot, tip, control: { x: knot.x + Math.sin(flower.angle) * length * .25, y: knot.y - length * .62 } };
+    });
+  }
+
+  function drawStem(stem, progress) {
+    const steps = 24;
+    const visible = Math.max(1, Math.round(steps * progress));
+    for (let i = 0; i <= visible; i++) {
+      const p = pointOnStem(stem, i / steps);
+      glyph(i % 4 === 0 ? ':' : '|', p.x, p.y, Math.min(19, width * .038), '#8fd16a', .94);
     }
-    const bloom=size*(.2+.8*smooth(open));
-    ctx.translate(sway,y);ctx.rotate(Math.sin(phase*.72+index*1.7)*.045);
-    const lines=Math.max(3,Math.round(4+open*5));
-    for(let row=0;row<lines;row++){
-      const q=row/(lines-1), spread=(.1+open*.34)*Math.sin(q*Math.PI*.78);
-      const count=3+Math.round(open*2);
-      for(let col=0;col<count;col++){
-        const u=count===1?0:col/(count-1)*2-1;
-        const px=u*spread*bloom, py=-q*bloom*1.07;
-        const edge=Math.abs(u), blend=Math.max(0,1-edge*.7-q*.2);
-        const color=blend>.65?'#ffb2c8':blend>.35?'#f36b97':'#cf356e';
-        const token=glyphs[(row*3+col+index)%glyphs.length];
-        text(token,px,py,Math.max(14,size*.11),color,'center',.76+blend*.24);
-      }
+  }
+
+  function drawLeaf(stem, leaf, time) {
+    const root = pointOnStem(stem, leaf.at);
+    const side = leaf.side;
+    const reach = Math.max(20, Math.min(width * .08, height * .075));
+    const sway = Math.sin(time * .8 + leaf.at * 9) * 3;
+    for (let i = 0; i < 5; i++) {
+      const f = i / 4;
+      glyph(i % 2 ? ',' : ';', root.x + side * reach * f + sway * f,
+        root.y - reach * .48 * f - Math.sin(f * Math.PI) * 5,
+        Math.min(19, width * .038), i % 2 ? '#8fd16a' : '#a6e27b', .95);
     }
-    text('·',0,-bloom*.48,Math.max(14,size*.1),'#ffe8cf');
+  }
+
+  function drawFlower(stem, scale, time, index) {
+    if (scale <= 0) return;
+    const tip = stem.tip;
+    const centerX = tip.x + Math.sin(time * .55 + index) * 1.5;
+    const centerY = tip.y;
+    const breathe = 1 + .05 * Math.sin(time * 1.8 + index * .7);
+    const size = Math.max(16, Math.min(26, width * .047)) * scale;
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    ctx.scale(scale * breathe, scale);
+    const rows = 3;
+    const forms = ['(@)', '(o)', ';@;', '(;)', '(@)'];
+    for (let row = 0; row < rows; row++) {
+      const y = -row * size * .34;
+      const spread = (row + 1) * size * .30;
+      glyph(row === 0 ? ';' : '(', -spread, y, size, row === 1 ? '#ffd1e0' : '#ff6fa5', .98, 12);
+      glyph(row === 0 ? '@' : 'o', 0, y - size * .03, size, '#ff6fa5', 1, 15);
+      glyph(row === 0 ? ';' : ')', spread, y, size, '#ffd1e0', .98, 12);
+      if (row === 1) glyph(forms[index % forms.length], 0, y - size * .2, size * .72, '#ff6fa5', .9, 10);
+    }
+    glyph('v', 0, size * .43, size * .8, '#ff6fa5', 1, 10);
     ctx.restore();
   }
-  function frame(now) {
-    if(!start) start=now;
-    if(now-lastFrame<33){raf=requestAnimationFrame(frame);return;}
-    lastFrame=now;
-    const t=(now-start)/1000, growth=smooth(t/3.8);
-    ctx.fillStyle='#0b0810';ctx.fillRect(0,0,width,height);
-    const cx=width/2, bouquetY=height*.48, unit=Math.min(width*.42,height*.34);
-    const glow=ctx.createRadialGradient(cx,bouquetY,2,cx,bouquetY,unit*2.7);
-    glow.addColorStop(0,'rgba(119,38,83,.18)');glow.addColorStop(1,'rgba(11,8,16,0)');
-    ctx.fillStyle=glow;ctx.fillRect(0,0,width,height);
-    // A little opening envelope of characters mirrors the original's gradual reveal.
-    flowers.forEach(([fx,fy],i)=>{
-      const opened=smooth((t-(.18+i/flowers.length*.65))/2.7);
-      drawFlower(cx+fx*unit,bouquetY+fy*unit,unit*(.46+Math.max(0,fy)*.035),opened,t,i);
-    });
-    // Loose falling text petals and warm, slowly rising dust.
-    for(const p of petals){
-      p.y += p.v/30; if(p.y>1.12){p.y=-.12;p.x=rand(.12,.88);}
-      const px=p.x*width+Math.sin(t*.8+p.p)*10, py=p.y*height;
-      text(p.glyph,px,py,p.s,`rgba(255,146,178,${.48+.3*Math.sin(t+p.p)})`,'center',.8);
+
+  function drawWrapper(knot, time) {
+    const top = knot.y + 10;
+    const base = Math.min(height * .97, top + height * .27);
+    const half = Math.min(width * .22, height * .19);
+    const rows = 9;
+    for (let row = 0; row < rows; row++) {
+      const f = row / (rows - 1);
+      const y = top + (base - top) * f;
+      const span = half * f;
+      const count = Math.max(1, Math.floor(span / 10));
+      for (let col = -count; col <= count; col++) {
+        glyph((row + col) % 3 === 0 ? '=' : ':', knot.x + col * 10, y, 16, '#f5deb3', .92);
+      }
     }
-    for(const d of dust){
-      d.y -= d.v/30;if(d.y<-.03){d.y=1.03;d.x=rand(.08,.92);}
-      const alpha=(.25+.55*(.5+.5*Math.sin(t*2+d.p)))*growth;
-      ctx.globalAlpha=alpha;ctx.fillStyle='#ffd184';ctx.beginPath();ctx.arc(d.x*width+Math.sin(t+d.p)*5,d.y*height,d.s,0,Math.PI*2);ctx.fill();
-      if(d.s>1.7){text('✦',d.x*width,d.y*height,14,'#ffe1a0','center',alpha*.7);}
-    }
-    ctx.globalAlpha=1;
-    raf=requestAnimationFrame(frame);
+    const bowY = top + 9;
+    glyph('=', knot.x - 17, bowY, 20, '#ff6fa5', 1, 12);
+    glyph('-', knot.x, bowY, 19, '#ffd1e0', 1, 10);
+    glyph('=', knot.x + 17, bowY, 20, '#ff6fa5', 1, 12);
+    glyph('-', knot.x, bowY + 13, 18, '#ff6fa5', .95, 9);
+    glyph('=', knot.x, bowY + 25, 18, '#ffd1e0', .95, 9);
+    void time;
   }
+
+  function drawParticles(time, dt) {
+    for (const petal of petals) {
+      petal.y += petal.speed * dt / height;
+      if (petal.y > 1.08) { petal.y = -.08; petal.x = rand(.18, .82); }
+      glyph('~', petal.x * width + Math.sin(time + petal.phase) * 13, petal.y * height,
+        petal.size, '#ff9cbd', .65 + .25 * Math.sin(time + petal.phase), 5);
+    }
+    for (const sparkle of dust) {
+      const alpha = .24 + .7 * (.5 + .5 * Math.sin(time * 2 + sparkle.phase));
+      glyph(sparkle.phase % 2 < 1 ? '*' : '+', sparkle.x * width, sparkle.y * height,
+        sparkle.size, '#f5deb3', alpha, 8);
+    }
+  }
+
+  function frame(now) {
+    const time = (now - started) / 1000;
+    const dt = Math.min(.05, Math.max(0, (now - (frame.last || now)) / 1000));
+    frame.last = now;
+    ctx.fillStyle = '#0b0810';
+    ctx.fillRect(0, 0, width, height);
+    const knot = { x: width / 2, y: height * .70 };
+    const stems = createStems(knot);
+    const sway = Math.sin(time * 1.15) * Math.PI / 90;
+    ctx.save();
+    ctx.translate(knot.x, knot.y);
+    ctx.rotate(sway);
+    ctx.translate(-knot.x, -knot.y);
+    stems.forEach((stem, i) => {
+      drawStem(stem, ease((time - flowers[i].delay) / 1.25));
+    });
+    leaves.forEach(leaf => drawLeaf(stems[leaf.stem], leaf, time));
+    drawWrapper(knot, time);
+    stems.forEach((stem, i) => {
+      const growth = ease((time - flowers[i].delay) / 4);
+      drawFlower(stem, growth, time, i);
+    });
+    ctx.restore();
+    drawParticles(time, dt);
+    raf = requestAnimationFrame(frame);
+  }
+
   function open() {
     cancelAnimationFrame(raf);
-    overlay.hidden=false;overlay.setAttribute('aria-hidden','false');
-    requestAnimationFrame(()=>{
-      resize();seedParticles();start=0;lastFrame=0;
+    overlay.hidden = false;
+    overlay.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => {
+      resize();
+      seedParticles();
+      started = performance.now();
+      frame.last = started;
       overlay.classList.add('open');
-      raf=requestAnimationFrame(frame);
+      raf = requestAnimationFrame(frame);
     });
   }
+
   function close() {
-    cancelAnimationFrame(raf);raf=0;
-    overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');
-    setTimeout(()=>{if(!overlay.classList.contains('open'))overlay.hidden=true;},680);
+    cancelAnimationFrame(raf);
+    raf = 0;
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+    setTimeout(() => { if (!overlay.classList.contains('open')) overlay.hidden = true; }, 680);
   }
-  openButton.addEventListener('click',open);
-  closeButton.addEventListener('click',close);
-  overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)close();});
-  addEventListener('resize',()=>{if(!overlay.hidden)resize();},{passive:true});
+
+  openButton.addEventListener('click', open);
+  closeButton.addEventListener('click', close);
+  overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !overlay.hidden) close(); });
+  window.addEventListener('resize', () => { if (!overlay.hidden) resize(); }, { passive: true });
 })();
