@@ -27,13 +27,15 @@ const pad = n => String(n).padStart(2, "0");
 
 // Buquê em vídeo
 const bouquet = $("#bouquet"), bouquetVideo = $("#bouquetVideo");
-$("#bouquetBtn").onclick = () => {
-  bouquet.hidden = false;
-  bouquet.setAttribute("aria-hidden", "false");
-  requestAnimationFrame(() => bouquet.classList.add("open"));
-  bouquetVideo.currentTime = 0;
-  bouquetVideo.play().catch(() => {});
-};
+const bouquetBtn = $("#bouquetBtn"), bouquetClose = $("#bouquetClose");
+if (bouquet && bouquetVideo && bouquetBtn && bouquetClose) {
+  bouquetBtn.onclick = () => {
+    bouquet.hidden = false;
+    bouquet.setAttribute("aria-hidden", "false");
+    requestAnimationFrame(() => bouquet.classList.add("open"));
+    bouquetVideo.currentTime = 0;
+    bouquetVideo.play().catch(() => {});
+  };
 function closeBouquet() {
   bouquet.classList.remove("open");
   bouquet.setAttribute("aria-hidden", "true");
@@ -41,8 +43,9 @@ function closeBouquet() {
   bouquetVideo.currentTime = 0;
   setTimeout(() => { if (!bouquet.classList.contains("open")) bouquet.hidden = true; }, 650);
 }
-$("#bouquetClose").onclick = closeBouquet;
+  bouquetClose.onclick = closeBouquet;
 addEventListener("keydown", e => { if (e.key === "Escape" && !bouquet.hidden) closeBouquet(); });
+}
 
 // Fotos: aceita foto1.jpg, .jpeg, .png ou .webp (mistura é permitida)
 const EXTS = ["jpg", "png", "jpeg", "webp", "JPG", "PNG", "JPEG", "WEBP"];
