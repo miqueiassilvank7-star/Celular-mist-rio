@@ -114,6 +114,7 @@
     <h2>Eu te amo, <span data-name>Eloyse</span></h2>
     <p class="lead">Obrigado por existir. Parabéns, meu amor. Hoje e sempre. 💖</p>
     <button id="cineBtn" class="btn">Ver o final 🎬</button>
+    <button id="bouquetBtn" class="btn bouquet-trigger">Receber um buquê 🌷</button>
   </footer>
 </main>
 
@@ -121,5 +122,11 @@
 <div id="cine" hidden><span class="x" id="cineX">✕</span><p id="cineTxt"></p></div>
 <div id="lb" hidden><span class="x">✕</span><img alt=""><p>← deslize para o lado →</p></div>
 <script src="script.js"></script>
+<div id="bouquet" class="bouquet-overlay" hidden aria-hidden="true">
+  <canvas id="bouquetCanvas" aria-label="Animação de um buquê de tulipas rosas"></canvas>
+  <p class="bouquet-message">6 meses de amor 💜 Te amo, Eloyse</p>
+  <button id="bouquetClose" class="bouquet-close">Fechar</button>
+</div>
+<script src="bouquet.js"></script>
 </body>
 </html>
