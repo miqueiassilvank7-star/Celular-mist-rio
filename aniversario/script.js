@@ -17,7 +17,6 @@ const CONFIG = {
   final: ["Eloyse…","Se eu pudesse escolher de novo,","eu escolheria você, todos os dias.","Feliz aniversário, meu amor. ❤️"],
   nome: "Eloyse",
   inicioNamoro: "2026-06-20T00:00:00", // data em que vocês começaram
-  proximoAniversario: "2026-10-19T00:00:00", // próxima data de aniversário
 };
 // ==============================
 
@@ -94,9 +93,33 @@ function box(v, l) { return `<div><b>${v}</b><span>${l}</span></div>`; }
 function tick() {
   const now = new Date();
   let d = (now - new Date(CONFIG.inicioNamoro)) / 1000;
-  $("#together").innerHTML = box(Math.floor(d/86400),"dias")+box(pad(Math.floor(d%86400/3600)),"horas")+box(pad(Math.floor(d%3600/60)),"min")+box(pad(Math.floor(d%60)),"seg");
-  d = Math.max(0, (new Date(CONFIG.proximoAniversario) - now) / 1000);
-  $("#countdown").innerHTML = box(Math.floor(d/86400),"dias")+box(pad(Math.floor(d%86400/3600)),"horas")+box(pad(Math.floor(d%3600/60)),"min")+box(pad(Math.floor(d%60)),"seg");
+  const together = $("#together");
+  if (together) together.innerHTML = box(Math.floor(d/86400),"dias")+box(pad(Math.floor(d%86400/3600)),"horas")+box(pad(Math.floor(d%3600/60)),"min")+box(pad(Math.floor(d%60)),"seg");
+
+  const countdown = $("#countdown");
+  if (!countdown) return;
+  const isBirthday = now.getMonth() === 9 && now.getDate() === 19;
+  let year = now.getFullYear();
+  if (!isBirthday && (now.getMonth() > 9 || (now.getMonth() === 9 && now.getDate() > 19))) year++;
+  const target = new Date(year, 9, 19, 0, 0, 0);
+  d = isBirthday ? 0 : Math.max(0, (target - now) / 1000);
+  countdown.innerHTML = box(Math.floor(d/86400),"dias")+box(pad(Math.floor(d%86400/3600)),"horas")+box(pad(Math.floor(d%3600/60)),"min")+box(pad(Math.floor(d%60)),"seg");
+
+  let birthdayMessage = document.querySelector("#birthdayMessage");
+  if (isBirthday) {
+    if (!birthdayMessage) {
+      birthdayMessage = document.createElement("p");
+      birthdayMessage.id = "birthdayMessage";
+      birthdayMessage.className = "lead";
+      birthdayMessage.textContent = "Hoje é o seu dia! 🎉💜";
+      birthdayMessage.style.opacity = "0";
+      birthdayMessage.style.transition = "opacity 1s ease";
+      countdown.insertAdjacentElement("afterend", birthdayMessage);
+      requestAnimationFrame(() => { if (birthdayMessage.isConnected) birthdayMessage.style.opacity = "1"; });
+    }
+  } else if (birthdayMessage) {
+    birthdayMessage.remove();
+  }
 }
 tick(); setInterval(tick, 1000);
 
