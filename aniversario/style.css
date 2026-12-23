@@ -178,3 +178,23 @@ body.season-active .count div{border-color:color-mix(in srgb,var(--season-accent
 body.season-lights .season-top{animation:seasonGlow 1.8s ease-in-out infinite alternate}
 @keyframes seasonGlow{to{text-shadow:0 0 14px var(--season-accent),0 0 28px #f3d9a4}}
 @media(prefers-reduced-motion:reduce){#season-canvas{display:none}.season-top,.season-top.active{transition:none;animation:none}}
+
+/* Cenários sazonais: camadas decorativas ficam atrás do conteúdo. */
+body{transition:background 1.5s ease,background-color 1.5s ease}
+body.tema-natal,body.tema-inverno{background:linear-gradient(160deg,#0b1d3a 0%,#1b3a63 52%,#2f5d8c 100%);background-size:100% 100%;animation:none;box-shadow:inset 0 0 90px 24px rgba(190,225,255,.28),inset 0 0 24px rgba(255,255,255,.18)}
+body.tema-natal #hearts,body.tema-inverno #hearts,body.tema-ano-novo #hearts,body.tema-primavera #hearts,body.tema-verao #hearts,body.tema-outono #hearts,body.tema-carnaval #hearts,body.tema-pascoa #hearts,body.tema-junina #hearts,body.tema-halloween #hearts,body.tema-maes #hearts,body.tema-pais #hearts,body.tema-criancas #hearts{opacity:0;transition:opacity 1s ease}
+body.tema-natal #stars,body.tema-inverno #stars,body.tema-ano-novo #stars,body.tema-primavera #stars,body.tema-verao #stars,body.tema-outono #stars,body.tema-carnaval #stars,body.tema-pascoa #stars,body.tema-junina #stars,body.tema-halloween #stars,body.tema-maes #stars,body.tema-pais #stars,body.tema-criancas #stars{opacity:0;transition:opacity 1s ease}
+body.tema-natal::after,body.tema-inverno::after{content:"";position:fixed;z-index:0;pointer-events:none;left:-5%;right:-5%;bottom:-2px;height:clamp(28px,7vh,70px);background:#eaf5ff;clip-path:polygon(0 45%,8% 32%,17% 48%,26% 25%,37% 43%,47% 20%,58% 42%,69% 27%,80% 46%,91% 30%,100% 42%,100% 100%,0 100%);filter:drop-shadow(0 -5px 10px rgba(210,235,255,.65))}
+body.tema-natal .season-top::before,body.tema-inverno .season-top::before{content:"✦　·　❄　·　✦";display:block;color:rgba(225,244,255,.58);font-size:.8rem;letter-spacing:.5em;animation:iceTwinkle 2.8s ease-in-out infinite alternate}
+@keyframes iceTwinkle{to{opacity:.35;text-shadow:0 0 10px #dff5ff}}
+body.tema-primavera{background:linear-gradient(155deg,#312044,#75425e 52%,#547554);background-size:100% 100%;animation:none}
+body.tema-outono{background:linear-gradient(155deg,#321d25,#75422e 52%,#a46b39);background-size:100% 100%;animation:none}
+body.tema-verao{background:linear-gradient(155deg,#17304c,#367da0 52%,#c58c45);background-size:100% 100%;animation:none}
+body.tema-ano-novo{background:linear-gradient(155deg,#08152f,#19365c 55%,#654a3b);background-size:100% 100%;animation:none}
+body.tema-pascoa{background:linear-gradient(155deg,#352643,#775875 52%,#738766);background-size:100% 100%;animation:none}
+body.tema-carnaval{background:linear-gradient(155deg,#260d49,#681d78 55%,#b34378);background-size:100% 100%;animation:none}
+body.tema-junina{background:linear-gradient(155deg,#321b27,#87432f 55%,#bd793b);background-size:100% 100%;animation:none}
+body.tema-halloween{background:linear-gradient(155deg,#160f2d,#352043 58%,#75452e);background-size:100% 100%;animation:none}
+body.tema-natal .season-message,body.tema-inverno .season-message{background:rgba(8,25,50,.82);color:#eaf5ff;text-shadow:0 1px 8px #081a31}
+body.tema-natal .count div,body.tema-inverno .count div{background:rgba(8,25,50,.55);border-color:rgba(220,240,255,.5)}
+@media(prefers-reduced-motion:reduce){body{transition:none!important}body.tema-natal .season-top::before,body.tema-inverno .season-top::before{animation:none}}
