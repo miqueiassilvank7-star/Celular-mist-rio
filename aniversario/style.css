@@ -164,3 +164,17 @@ body.cine-on #hearts{z-index:31}
 .bouquet-overlay.open .bouquet-message{opacity:1;transform:none}
 .bouquet-close{position:absolute;z-index:3;right:calc(env(safe-area-inset-right) + 1rem);top:calc(env(safe-area-inset-top) + .75rem);padding:.65rem 1rem;border:1px solid rgba(255,255,255,.65);border-radius:999px;background:rgba(0,0,0,.78);color:#fff;font:600 .9rem 'Quicksand',sans-serif;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.bouquet-trigger{animation:none}.bouquet-overlay,.bouquet-message{transition-duration:.01ms}}
+
+/* Camada sazonal: acentos pontuais sobre a paleta roxo/rosa existente. */
+#season-canvas{position:fixed;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .9s ease}
+#season-canvas.active{opacity:1}
+.season-top{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 1rem);left:50%;width:min(92vw,34rem);transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .8s ease}
+.season-top.active{opacity:1}
+.season-message{display:inline-block;padding:.35rem .75rem;border:1px solid color-mix(in srgb,var(--season-accent,#f3d9a4) 55%,transparent);border-radius:999px;background:rgba(26,11,46,.68);color:var(--season-accent,#f3d9a4);font-size:.78rem;line-height:1.35;text-shadow:0 1px 8px #1a0b2e}
+.season-corners{display:flex;justify-content:space-between;margin-bottom:.2rem;font-size:1.25rem;filter:drop-shadow(0 1px 5px rgba(0,0,0,.5))}
+body.season-active{--season-accent:#f3d9a4}
+body.season-active .small,body.season-active .count b,body.season-active .ev b{color:var(--season-accent,#f3d9a4)}
+body.season-active .count div{border-color:color-mix(in srgb,var(--season-accent,#f3d9a4) 40%,transparent)}
+body.season-lights .season-top{animation:seasonGlow 1.8s ease-in-out infinite alternate}
+@keyframes seasonGlow{to{text-shadow:0 0 14px var(--season-accent),0 0 28px #f3d9a4}}
+@media(prefers-reduced-motion:reduce){#season-canvas{display:none}.season-top,.season-top.active{transition:none;animation:none}}
