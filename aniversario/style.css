@@ -15,7 +15,7 @@ h1,h2,.name{font-family:'Playfair Display',serif;font-weight:600}
 @keyframes pulse{50%{text-shadow:0 0 30px var(--rose),0 0 80px #ff2f7a}}
 .lead{max-width:30ch;margin:1.2rem auto 0;font-size:1.15rem;line-height:1.6}
 #intro,.hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1.5rem}
-#intro{position:fixed;inset:0;z-index:5;background:linear-gradient(160deg,var(--bg),#4a1255);transition:opacity .8s,visibility .8s}
+#intro{position:fixed;inset:0;z-index:5;background:transparent;transition:opacity .8s,visibility .8s}
 #intro.gone{opacity:0;visibility:hidden}
 #intro .name{animation:rise 1.4s both}
 @keyframes rise{from{opacity:0;transform:translateY(30px) scale(.9)}}
@@ -166,9 +166,9 @@ body.cine-on #hearts{z-index:31}
 @media(prefers-reduced-motion:reduce){.bouquet-trigger{animation:none}.bouquet-overlay,.bouquet-message{transition-duration:.01ms}}
 
 /* Camada sazonal: acentos pontuais sobre a paleta roxo/rosa existente. */
-#season-canvas{position:fixed;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .9s ease}
+#season-canvas{position:fixed;inset:0;z-index:1;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .9s ease}
 #season-canvas.active{opacity:1}
-.season-top{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 1rem);left:50%;width:min(92vw,34rem);transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .8s ease}
+.season-top{position:fixed;z-index:2;top:calc(env(safe-area-inset-top) + 1rem);left:50%;width:min(92vw,34rem);transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .8s ease}
 .season-top.active{opacity:1}
 .season-message{display:inline-block;padding:.35rem .75rem;border:1px solid color-mix(in srgb,var(--season-accent,#f3d9a4) 55%,transparent);border-radius:999px;background:rgba(26,11,46,.68);color:var(--season-accent,#f3d9a4);font-size:.78rem;line-height:1.35;text-shadow:0 1px 8px #1a0b2e}
 .season-corners{display:flex;justify-content:space-between;margin-bottom:.2rem;font-size:1.25rem;filter:drop-shadow(0 1px 5px rgba(0,0,0,.5))}

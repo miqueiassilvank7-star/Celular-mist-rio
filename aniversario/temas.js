@@ -7,12 +7,21 @@
     canvas.id = "season-canvas";
     canvas.setAttribute("aria-hidden", "true");
     body.insertBefore(canvas, body.firstChild);
-    const hero = document.querySelector(".hero");
+    const greeting = document.querySelector("[data-season-greeting]");
+    const greetingLine = document.querySelector("[data-season-message]");
+    const greetings = {
+      aniversario:["Feliz aniversário","Hoje o mundo ganhou mais brilho porque você nasceu. ✨"],
+      natal:["Feliz Natal","Que o nosso amor ilumine cada dia ✨"],"ano-novo":["Feliz Ano Novo","Que venham muitos momentos ao seu lado 🥂"],
+      mesversario:["Hoje fazemos mais um mês de amor","Cada mês ao seu lado vale um mundo 💜"],namorados:["Feliz Dia dos Namorados","Escolher você é o meu melhor presente 💜"],
+      primavera:["Feliz Primavera","Com você, meu mundo está sempre florindo 🌷"],verao:["Feliz Verão","Seu sorriso é o meu sol 🌞"],outono:["Feliz Outono","Com você, até as folhas caindo são lindas 🍂"],inverno:["Feliz Inverno","Seu abraço é o meu lugar quente ❄️"],
+      pascoa:["Feliz Páscoa","Que seu dia seja doce e cheio de carinho 💜"],carnaval:["Feliz Carnaval","Que a alegria acompanhe a gente 💜"],junina:["Feliz Festa Junina","Um arraiá cheio de amor 🌽"],halloween:["Feliz Halloween","Um dia mágico e cheio de carinho 🧡"],maes:["Feliz Dia das Mães","Todo carinho do mundo para você 💐"],pais:["Feliz Dia dos Pais","Um dia cheio de amor e carinho 💙"],criancas:["Feliz Dia das Crianças","Que nunca faltem motivos para sorrir 💛"]
+    };
+    const neutralGreeting=["Oi, meu amor","Que bom ter você por aqui 💜"];
     const top = document.createElement("div");
     top.className = "season-top";
     top.setAttribute("aria-live", "polite");
     top.innerHTML = '<div class="season-corners" aria-hidden="true"></div><p class="season-message"></p>';
-    if (hero) hero.insertBefore(top, hero.firstChild);
+    body.appendChild(top);
     const corners = top.querySelector(".season-corners");
     const message = top.querySelector(".season-message");
     const ctx = canvas.getContext("2d");
@@ -72,7 +81,7 @@
     function resize(){const ratio=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);}
     function makeParticles(theme){const amount=reduce?0:Math.min(40,innerWidth<500?20:32),snow=theme.id==="natal"||theme.id==="inverno";particles=Array.from({length:amount},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,size:snow?7+Math.random()*17:5+Math.random()*8,speed:snow?.35+Math.random()*1.25:.3+Math.random()*.8,drift:snow?(Math.random()-.5)*.75:(Math.random()-.5)*.5,phase:Math.random()*6.28,emoji:theme.kind}));}
     function frame(time){raf=0;if(hidden||!active||reduce)return;if(time-last<45){raf=requestAnimationFrame(frame);return;}last=time;try{ctx.clearRect(0,0,innerWidth,innerHeight);ctx.textAlign="center";particles.forEach(p=>{p.y+=p.speed;p.x+=p.drift+Math.sin(time/1000+p.phase)*.18;if(p.y>innerHeight+20){p.y=-15;p.x=Math.random()*innerWidth;}if(p.x< -20)p.x=innerWidth+10;if(p.x>innerWidth+20)p.x=-10;ctx.globalAlpha=.22+Math.sin(time/900+p.phase)*.09;ctx.font=`${p.size}px system-ui`;ctx.fillText(p.emoji,p.x,p.y);});ctx.globalAlpha=1;}catch(_){ }raf=requestAnimationFrame(frame);}
-    function paint(){try{const next=pick(new Date());if((next&&next.id)===(active&&active.id))return;canvas.classList.remove("active");top.classList.remove("active");setTimeout(()=>{try{active=next;Array.from(body.classList).filter(name=>name.startsWith("tema-")).forEach(name=>body.classList.remove(name));if(active)body.classList.add(`tema-${active.id}`);body.classList.toggle("season-active",!!active);body.classList.toggle("season-lights",!!(active&&active.lights));if(!active){corners.textContent="";message.textContent="";body.style.removeProperty("--season-accent");particles=[];ctx.clearRect(0,0,innerWidth,innerHeight);return;}body.style.setProperty("--season-accent",active.accent);corners.textContent=active.emojis.join("　");message.textContent=active.phrase;makeParticles(active);top.classList.add("active");if(!reduce){canvas.classList.add("active");if(!hidden&&!raf)raf=requestAnimationFrame(frame);}}catch(_){ }},active?450:0);}catch(_){ }}
+    function paint(){try{const next=pick(new Date());if((next&&next.id)===(active&&active.id))return;canvas.classList.remove("active");top.classList.remove("active");setTimeout(()=>{try{active=next;Array.from(body.classList).filter(name=>name.startsWith("tema-")).forEach(name=>body.classList.remove(name));if(active)body.classList.add(`tema-${active.id}`);body.classList.toggle("season-active",!!active);body.classList.toggle("season-lights",!!(active&&active.lights));const greetingText=active?(greetings[active.id]||neutralGreeting):neutralGreeting;if(greeting)greeting.textContent=greetingText[0];if(greetingLine)greetingLine.textContent=greetingText[1];if(!active){corners.textContent="";message.textContent="";body.style.removeProperty("--season-accent");particles=[];ctx.clearRect(0,0,innerWidth,innerHeight);return;}body.style.setProperty("--season-accent",active.accent);corners.textContent=active.emojis.join("　");message.textContent=active.phrase;makeParticles(active);top.classList.add("active");if(!reduce){canvas.classList.add("active");if(!hidden&&!raf)raf=requestAnimationFrame(frame);}}catch(_){ }},active?450:0);}catch(_){ }}
     function visibility(){try{hidden=document.hidden;if(hidden&&raf){cancelAnimationFrame(raf);raf=0;}else if(!hidden&&active&&!reduce&&!raf)raf=requestAnimationFrame(frame);}catch(_){}}
     resize();addEventListener("resize",()=>{try{resize();makeParticles(active||{kind:"✨"});}catch(_){}});document.addEventListener("visibilitychange",visibility);paint();setInterval(paint,3600000);
   } catch (_) { /* Temas são decorativos: falhas nunca interrompem o restante do site. */ }
